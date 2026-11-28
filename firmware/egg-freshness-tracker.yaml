@@ -56,6 +56,9 @@ globals:
   - id: config_window # single click = stay awake 2 min so settings can be changed in Home Assistant
     type: bool
     initial_value: "false"
+  - id: battery_pct
+    type: float
+    initial_value: "-1" # -1 = not measured yet
   - id: button_armed # becomes true once the button has been seen released
     type: bool
     initial_value: "false"
@@ -193,7 +196,41 @@ text_sensor:
     name: Expiry date
     icon: mdi:calendar-end
 
+datetime:
+  - platform: template
+    id: gathered_input
+    name: Change gathered date
+    icon: mdi:calendar-edit
+    type: date
+    optimistic: true
+    restore_value: false # the `gathered_day` global is the source of truth
+    set_action:
+      - lambda: id(gathered_day) = egg::days_from_civil(x.year, x.month, x.day_of_month);
+      - script.execute: refresh
+
 sensor:
+  # Battery voltage through a 2x100k divider (see docs/wiring.md). GPIO1 = ADC1, usable with Wi-Fi.
+  - platform: adc
+    id: battery_adc
+    pin: GPIO1
+    attenuation: 12db
+    update_interval: never
+    internal: true
+  - platform: template
+    id: battery_voltage
+    name: Battery voltage
+    device_class: voltage
+    unit_of_measurement: V
+    entity_category: diagnostic
+    accuracy_decimals: 2
+  - platform: template
+    id: battery_level
+    name: Battery
+    device_class: battery
+    unit_of_measurement: "%"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    state_class: measurement
   - platform: template
     id: last_updated
     name: Last updated
@@ -222,6 +259,12 @@ font:
     id: font_small
     size: 14
 
+image:
+  - file: mdi:egg-easter
+    id: egg_icon
+    type: BINARY
+    resize: 56x56
+
 spi:
   clk_pin: GPIO8
   mosi_pin: GPIO10
@@ -248,6 +291,9 @@ display:
       egg::format_display(expiry, buf, sizeof buf);
       it.printf(4, 46, id(font_small), "Expires");
       it.printf(4, 60, id(font_mid), "%s", buf);
+      it.image(it.get_width() - 64, 20, id(egg_icon), COLOR_ON, COLOR_OFF);
+      if (id(battery_pct) >= 0)
+        it.printf(it.get_width() - 4, 0, id(font_small), TextAlign::TOP_RIGHT, "%.0f%%", id(battery_pct));
       // Status bar, inverted
       it.filled_rectangle(0, 92, it.get_width(), 36, COLOR_ON);
       it.printf(it.get_width() / 2, 110, id(font_mid), COLOR_OFF, TextAlign::CENTER, "%s", egg::status_text(st));
@@ -273,6 +319,21 @@ script:
           if (id(fresh_days) > 0) id(fresh_threshold).publish_state(id(fresh_days));
           if (id(expiry_days) > 0) id(expiry_threshold).publish_state(id(expiry_days));
           char buf[16];
+          // Rough LiPo curve: 3.3 V = empty, 4.15 V = full.
+          const float vbat = id(battery_adc).sample() * 2.0f; // 2x100k divider
+          if (!std::isnan(vbat)) {
+            id(battery_pct) = std::max(0.0f, std::min(100.0f, (vbat - 3.3f) / (4.15f - 3.3f) * 100.0f));
+            id(battery_voltage).publish_state(vbat);
+            id(battery_level).publish_state(id(battery_pct));
+          }
+          if (id(gathered_day) != egg::NO_DATE) {
+            const egg::Civil g = egg::civil_from_days(id(gathered_day));
+            // Only push when different: perform() runs set_action, which re-runs this script.
+            if (id(gathered_input).year != g.year || id(gathered_input).month != g.month ||
+                id(gathered_input).day != g.day) {
+              id(gathered_input).make_call().set_date(g.year, g.month, g.day).perform();
+            }
+          }
           id(status_text).publish_state(egg::status_text((egg::Status) id(status_code)));
           egg::format_iso(id(gathered_day), buf, sizeof buf);
           id(gathered_text).publish_state(buf);
