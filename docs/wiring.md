@@ -15,6 +15,7 @@ All signals are 3.3 V. **Not hardware-tested** – double-check against the data
 | I²C SDA | GPIO6 | PCF8563 `SDA` |
 | I²C SCL | GPIO7 | PCF8563 `SCL` |
 | Button | GPIO3 | Button → GND, 10 kΩ pull-up to 3V3 |
+| Battery sense | GPIO1 | Midpoint of 2×100 kΩ divider: Rider Plus battery + (BAT) → 100 kΩ → GPIO1 → 100 kΩ → GND |
 | Power | 3V3 / GND | Display `VCC`, PCF8563 `VCC`, GND of all |
 | Main power | Super Mini USB-C | Lipo Rider Plus 5 V USB-A output, using a USB-A-to-USB-C cable |
 | Battery | Lipo Rider Plus JST2.0 | Protected single-cell LiPo; verify connector fit and polarity |

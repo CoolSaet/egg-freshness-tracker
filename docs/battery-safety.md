@@ -25,7 +25,7 @@ Lithium-polymer (LiPo) cells can catch fire if shorted, punctured, overcharged, 
 - Charge through the Rider Plus USB-C input using a suitable 5 V supply. Its USB-A port provides regulated 5 V output to the Super Mini; its 3.3 V header is limited to 250 mA. See [Seeed's Lipo Rider Plus documentation](https://wiki.seeedstudio.com/Lipo-Rider-Plus/) and confirm indicators/ports on your board revision.
 - Charge **attended or at least in a safe place**, on a non-flammable surface, not unattended overnight on a bed or sofa; stop immediately if the cell swells, gets hot, smells or leaks.
 - Charge at room temperature (roughly 5–35 °C). **Do not charge or store the device in a freezer.** A fridge is fine for discharge but charge it at room temperature.
-- The firmware does not measure battery voltage, so there is no low-battery indicator. Recharge when the display stops updating or after a few months; plan to recharge periodically.
+- The firmware reads the battery voltage through the GPIO1 divider (see wiring) and shows an approximate percentage on the display and in Home Assistant. Percentages are a rough LiPo curve (3.3 V to 4.15 V); calibrate against a multimeter, and note the reading is higher while charging. Recharge when the display stops updating or after a few months; plan to recharge periodically.
 - Do not connect Rider Plus 5 V output and computer USB power to the Super Mini at the same time unless the power path is specifically designed to prevent backfeeding.
 
 ## Operating and storage
