@@ -328,10 +328,11 @@ script:
           }
           if (id(gathered_day) != egg::NO_DATE) {
             const egg::Civil g = egg::civil_from_days(id(gathered_day));
-            id(gathered_input).year_ = g.year;
-            id(gathered_input).month_ = g.month;
-            id(gathered_input).day_ = g.day;
-            id(gathered_input).publish_state();
+            // Only push when different: perform() runs set_action, which re-runs this script.
+            if (id(gathered_input).year != g.year || id(gathered_input).month != g.month ||
+                id(gathered_input).day != g.day) {
+              id(gathered_input).make_call().set_date(g.year, g.month, g.day).perform();
+            }
           }
           id(status_text).publish_state(egg::status_text((egg::Status) id(status_code)));
           egg::format_iso(id(gathered_day), buf, sizeof buf);
